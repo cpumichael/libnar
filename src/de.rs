@@ -51,7 +51,7 @@ impl<R: Read> Archive<R> {
         self.inner.reader.into_inner()
     }
 
-    pub fn entries(&mut self) -> io::Result<Entries<R>> {
+    pub fn entries(&mut self) -> io::Result<Entries<'_, R>> {
         let archive: &mut Archive<dyn Read> = self;
         archive.entries_inner().map(|iter| Entries {
             iter,
@@ -74,7 +74,9 @@ impl<R: Read> Archive<R> {
 }
 
 impl<'a> Archive<dyn Read + 'a> {
-    fn entries_inner(&mut self) -> io::Result<Box<dyn Iterator<Item = io::Result<Entry>> + '_>> {
+    fn entries_inner(
+        &mut self,
+    ) -> io::Result<Box<dyn Iterator<Item = io::Result<Entry<'_>>> + '_>> {
         if self.inner.position.get() != 0 {
             let message = "Cannot call `entries` unless reader is in position 0";
             return Err(Error::new(ErrorKind::Other, message));
